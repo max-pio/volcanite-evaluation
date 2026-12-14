@@ -176,7 +176,7 @@ Jakob Rosenbauer, Marco Berghoff, Alexander Schug
 bioRxiv 2020.08.24.264150
 https://doi.org/10.1101/2020.08.24.264150
 
-Data Set: cell_frame065.vti
+Data Set: cell_frame055.vti
 ''',""),
 #
 "fiber": ('''Maurer, J., Salaberger, D., Jerabek, M., Kastner, J., & Major, Z. (2022).
