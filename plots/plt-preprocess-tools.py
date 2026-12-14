@@ -44,6 +44,46 @@ csgv_col_dark = volcanite_colors_dark[0]
 vtk_col_dark = volcanite_colors_dark[1]
 ng_col_dark = volcanite_colors_dark[4]
 barwidth = 0.2
+export_csv = True
+
+if export_csv:
+    print("  Exporting preprocessing tools times CSV.")
+    csgv_df = pd.read_csv("../results/compression-eval/compression-eval.csv", comment="#")
+    csgv_df["Voxels"] = csgv_df["DimX"] * csgv_df["DimY"] * csgv_df["DimZ"]
+    csgv_df["Labels/Voxels"] = csgv_df["Labels"] / csgv_df["Voxels"]
+
+    vtk_df = pd.read_csv("../results/vtk-eval/vtk-eval.csv", comment="#")
+    vtk_df["preprocess time [s]"] = np.nan  # vtk has no preprocessing time without IO
+    vtk_df["Total Size [GB]"] = np.nan  # TODO: obtain total sizes (gzip) and no gzip [GB] for VTK?
+
+    ng_df = pd.read_csv("../results/neuroglancer-eval/neuroglancer-eval.csv", comment="#")
+    ng_df["preprocess IO time [s]"] = ng_df["Precomputed Time [s]"] + ng_df["Meshing Time [s]"]
+    ng_df["preprocess time [s]"] = np.nan  # neuroglancer has no preprocessing time without IO
+    ng_df["time to first frame [s]"] = np.nan  # neuroglancer has no time fo first frame
+    ng_df["Total Size (gzip) [GB]"] = ng_df["Mesh Size (gzip) [GB]"] + ng_df["Precomputed Size (gzip) [GB]"]
+    ng_df["Total Size [GB]"] = ng_df["Mesh Size [GB]"] + ng_df["Precomputed Size [GB]"]
+
+    # VTK: preprocess w. IO, time to first frame
+    # Neuroglancer: preprocess volume w. IO, preprocess mesh w. IO
+    # Volcanite: preprocess, preprocess w. IO, time to first frame
+
+    csgv_df = csgv_df.sort_values(by="Orig Size [GB]")
+    data_sets = csgv_df["Data Set"]
+
+    out = (
+        csgv_df.set_index("Data Set").reindex(data_sets)[["Compression Time Total with IO [s]"]]
+        .rename(columns={"Compression Time Total with IO [s]": "CSGV Compression Time Total with IO [s]"})
+        .join(
+            vtk_df.set_index("Data Set").reindex(data_sets)[["preprocess IO time [s]"]]
+            .rename(columns={"preprocess IO time [s]": "VTK preprocess IO time [s]"})
+        )
+        .join(
+            ng_df.set_index("Data Set").reindex(data_sets)[["preprocess IO time [s]"]]
+            .rename(columns={"preprocess IO time [s]": "Neuroglancer preprocess IO time [s]"})
+        )
+        .reset_index()
+    )
+    out.to_csv("../results/preprocess-timings-tools.csv", index=False)
 
 for ONLY_MUTUAL_DATA in [False, True]:
     for SCALE in ['linear', 'log']:
@@ -79,6 +119,7 @@ for ONLY_MUTUAL_DATA in [False, True]:
                 csgv_df = csgv_df[csgv_df['Data Set'].isin(ng_df['Data Set'])]
             data_sets = csgv_df["Data Set"]
             x = np.arange(len(data_sets))
+
 
             figwidth = 10 if ONLY_MUTUAL_DATA else 14
             fig, ax = plt.subplots(constrained_layout=True, figsize=(figwidth, 4))
